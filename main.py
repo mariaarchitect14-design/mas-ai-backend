@@ -390,14 +390,18 @@ def clear_memory(current_user: dict = Depends(get_current_user)):
     return {"deleted": deleted}
 
 
-# ===== THE FIXED IMAGE GENERATOR =====
+# ===== THE FIXED IMAGE GENERATOR WITH FLUX & PROMPT ENHANCER =====
 @app.post("/generate-image")
 async def generate_image(req: ImageGenerationRequest):
     prompt = req.prompt.strip()
     if len(prompt) < 3:
         return {"error": "Please enter a longer image description."}
     
-    image_url = f"https://image.pollinations.ai/prompt/{quote(prompt, safe='')}?width=1024&height=1024&nologo=true"
+    # 1. Secretly enhance the prompt to look like DALL-E 3 / Midjourney
+    enhanced_prompt = f"{prompt}, highly detailed, 8k resolution, cinematic lighting, masterpiece"
+    
+    # 2. Use the 'flux' model for the best quality (like ChatGPT)
+    image_url = f"https://image.pollinations.ai/prompt/{quote(enhanced_prompt, safe='')}?width=1024&height=1024&nologo=true&model=flux"
     
     return {"image_url": image_url}
 # =====================================
