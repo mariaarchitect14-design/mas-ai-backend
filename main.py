@@ -451,15 +451,7 @@ def chat_with_ai(req: ChatRequest, current_user: dict = Depends(get_current_user
             and image_bytes.startswith(b"RIFF")
             and image_bytes[8:12] == b"WEBP"
         )
-        valid_signature = (
-            (mime_type == "image/jpeg" and is_jpeg)
-            or (mime_type == "image/png" and is_png)
-            or (mime_type == "image/webp" and is_webp)
-        )
-        if not valid_signature:
-            message = "The image file does not match its file type. Please choose a JPG, PNG, or WEBP image."
-            return {"reply": message, "response": message}
-
+    
         image_data_uri = f"data:{mime_type};base64,{req.image_base64}"
 
     agent_id = req.agent_id if req.agent_id in AGENT_PROMPTS else "general"
