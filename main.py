@@ -401,7 +401,7 @@ async def generate_image(req: ImageGenerationRequest):
     enhanced_prompt = f"{prompt}, highly detailed, 8k resolution, cinematic lighting, masterpiece"
     
     # 2. Use the 'flux' model for the best quality (like ChatGPT)
-    image_url = f"https://image.pollinations.ai/prompt/{quote(enhanced_prompt, safe='')}?width=1024&height=1024&nologo=true&model=flux"
+    image_url =     image_url = f"https://image.pollinations.ai/prompt/{quote(enhanced_prompt, safe='')}?width=1024&height=1024&nologo=true&model=flux"
     
     return {"image_url": image_url}
 # =====================================
@@ -443,14 +443,6 @@ def chat_with_ai(req: ChatRequest, current_user: dict = Depends(get_current_user
         if len(image_bytes) > MAX_IMAGE_BYTES:
             message = "That image is too large. Please choose an image under 8 MB."
             return {"reply": message, "response": message}
-
-        is_jpeg = image_bytes.startswith(b"\xff\xd8\xff")
-        is_png = image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-        is_webp = (
-            len(image_bytes) >= 12
-            and image_bytes.startswith(b"RIFF")
-            and image_bytes[8:12] == b"WEBP"
-        )
     
         image_data_uri = f"data:{mime_type};base64,{req.image_base64}"
 
@@ -551,13 +543,13 @@ def chat_with_ai(req: ChatRequest, current_user: dict = Depends(get_current_user
             try:
                 # Clean up conversational words and symbols for DuckDuckGo
                 search_query = req.message.strip().lower()
-                search_query = re.sub(r'[^a-zA-Z0-9\s]', '', search_query) # Removes ?, =, etc.
+                search_query = re.sub(r'[^a-zA-Z0-9\s]', '', search_query) 
                 
                 # Remove filler words
-                for word in ["and ", "who is ", "what is ", "tell me ", "the ", "how much ", "current "]:
+                for word in ["and ", "who is ", "what is ", "tell me ", "the ", "how much ", "current ", "is ", "in ", "currently "]:
                     search_query = search_query.replace(word, "")
                     
-                search_query = f"{search_query.strip()} {get_current_dt().year}"
+                search_query = f"{search_query.strip()} rate {get_current_dt().year}"
                 print(f"Generated Search Query: {search_query}")
 
                 # Call the new ddgs library
