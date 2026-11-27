@@ -533,29 +533,22 @@ def chat_with_ai(req: ChatRequest, current_user: dict = Depends(get_current_user
         if not ai_reply:
             raise ValueError("The AI returned an empty message.")
 
-        # ===== SMART AGENTIC FALLBACK SEARCH =====
-        # Check if the AI said it doesn't know the answer
-        fallback_phrases = ["internal knowledge ends in 2024", "don't have access", "cannot browse", "knowledge cutoff"]
+                # ===== SMART AGENTIC FALLBACK SEARCH =====
+        fallback_phrases = ["internal knowledge ends in 2024", "don't have access", "cannot browse", "knowledge cutoff", "as of my last update"]
         needs_search = any(phrase.lower() in ai_reply.lower() for phrase in fallback_phrases)
 
-        if needs_search and image_data_uri is None: # Don't search if the user uploaded an image
+        if needs_search and image_data_uri is None:
             print("AI didn't know the answer. Triggering smart web search...")
             try:
-                # Clean up conversational words and symbols for DuckDuckGo
-                search_query = req.message.strip().lower()
-                search_query = re.sub(r'[^a-zA-Z0-9\s]', '', search_query) 
+                # Simple, clean query for DuckDuckGo
+                search_query = req.message.strip()
+                search_query = re.sub(r'[^\w\s]', '', search_query) # Remove punctuation
+                search_query = f"{search_query} {get_current_dt().year}"
                 
-                # Remove filler words
-                for word in ["and ", "who is ", "what is ", "tell me ", "the ", "how much ", "current ", "is ", "in ", "currently "]:
-                    search_query = search_query.replace(word, "")
-                    
-                search_query = f"{search_query.strip()} rate {get_current_dt().year}"
                 print(f"Generated Search Query: {search_query}")
 
-                # Call the new ddgs library
                 with DDGS() as ddgs_client:
                     results = list(ddgs_client.text(search_query, max_results=4))
-                # ==========================================
                 
                 if results:
                     search_context = "\n\nLIVE WEB SEARCH RESULTS:\n"
@@ -568,7 +561,8 @@ def chat_with_ai(req: ChatRequest, current_user: dict = Depends(get_current_user
                     print("Search successful. Asking AI again with new data...")
                     
                     messages.append({"role": "assistant", "content": ai_reply})
-                    messages.append({"role": "user", "content": f"Based on these live search results, answer my original question accurately:\n{search_context}"})
+                    # FORCE ALL AGENTS TO READ THIS:
+                    messages.append({"role": "user", "content": f"SYSTEM OVERRIDE: Here are live web search results. Regardless of your persona or agent instructions, you MUST use this data to answer the user's question: \n{search_context}"})
                     
                     second_response = requests.post(
                         GROQ_URL,
@@ -585,6 +579,7 @@ def chat_with_ai(req: ChatRequest, current_user: dict = Depends(get_current_user
                         print("AI successfully answered using web search!")
             except Exception as e:
                 print(f"Smart web search failed: {e}")
+        
         # =========================================
 
         saved_user_text = req.message.strip()
